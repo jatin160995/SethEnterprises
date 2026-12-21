@@ -35,6 +35,16 @@ to seed only the logins.
   the same file back. Rows without an ID become new products. Empty cells never overwrite values.
 - **Price history** is written on every purchase/sale price change (form, bulk update or import).
 
+## Hosting
+
+- **Live: GoDaddy cPanel at https://www.sethenterprises.in/admin.** The account has no shell access, so
+  `bash deploy/godaddy/deploy.sh` builds the release on your Mac, uploads it over SFTP and runs a one-time
+  deploy script on the server (migrations, caches); see the notes at the top of that file. The server's `.env`
+  and first-login passwords are kept in `deploy/godaddy/.local/` (git-ignored).
+- **Oracle Cloud Always Free VM (free):** step-by-step guide and one-command setup in
+  [deploy/oracle/README.md](deploy/oracle/README.md).
+- **Shared hosting:** see below.
+
 ## Deploying on shared hosting (Hostinger-style, PHP 8.4+)
 
 1. Create a MySQL database in hPanel (or keep SQLite: `database/database.sqlite`).

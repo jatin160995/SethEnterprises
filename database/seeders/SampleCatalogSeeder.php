@@ -9,6 +9,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * Sample categories and products based on the first discussion notes.
+ * With SEED_SAMPLE_CATALOG=categories only the categories (with their parameters) and brands are created.
  * Prices are made up, and HSN codes are left empty on purpose: fill in the real ones.
  */
 class SampleCatalogSeeder extends Seeder
@@ -45,6 +46,11 @@ class SampleCatalogSeeder extends Seeder
             ['Size', 'size', ['48x96', '96x96']],
             ['Supply', 'supply', ['230V AC', '24V DC'], false],
         ]);
+
+        // SEED_SAMPLE_CATALOG=categories: set up categories and brands only, no made-up products.
+        if (env('SEED_SAMPLE_CATALOG') === 'categories') {
+            return;
+        }
 
         $tc = fn (array $specs, ?string $model, float $buy, float $sell, int $stock) => $this->product(
             $thermocouple, $brands['Thermotech'], $model, $specs, $buy, $sell, $stock
