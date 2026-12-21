@@ -49,7 +49,7 @@ class ListProducts extends ListRecords
                 Action::make('import')
                     ->label('Import from Excel')
                     ->icon(Heroicon::OutlinedArrowUpTray)
-                    ->modalDescription('Rows with an ID update that product; rows without an ID are added as new products. Empty cells never overwrite existing values. Tip: use "Full export", change prices in Excel, and import it back.')
+                    ->modalDescription('Use a "Full export" (edit prices on any sheet, including All products) or a blank import sheet (new products). Only changed cells are applied; empty cells never overwrite values. Rows without an ID on a category sheet are added as new products.')
                     ->schema([
                         FileUpload::make('file')
                             ->label('Excel file (.xlsx)')
@@ -66,7 +66,7 @@ class ListProducts extends ListRecords
                             Storage::disk('local')->delete($data['file']);
                         }
 
-                        $body = "{$result['created']} added, {$result['updated']} updated.";
+                        $body = "{$result['created']} added, {$result['updated']} updated, {$result['unchanged']} unchanged.";
                         if ($result['new_options']) {
                             $body .= " {$result['new_options']} new dropdown choices were added to categories.";
                         }
