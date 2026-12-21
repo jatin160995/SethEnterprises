@@ -1,5 +1,5 @@
 # Seth Enterprises landing page (static). /admin has its own .htaccess and rules.
-DirectoryIndex index.html
+DirectoryIndex index.html index.php
 Options -Indexes
 ErrorDocument 404 /404.html
 

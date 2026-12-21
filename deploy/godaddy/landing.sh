@@ -34,4 +34,8 @@ sftp -o BatchMode=yes -o ConnectTimeout=30 -b "$batch" "$SSH_TARGET" 2> >(grep -
 code="$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL/")"
 echo "Home page: HTTP $code"
 [[ "$code" == 200 ]] || { echo "The home page did not return 200." >&2; exit 1; }
+# The root .htaccess also applies to /admin: make sure the panel still opens.
+admin="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$SITE_URL/admin/")"
+echo "Panel /admin/: HTTP $admin"
+[[ "$admin" == "302 $SITE_URL/admin/login" ]] || { echo "/admin/ no longer redirects to the login page." >&2; exit 1; }
 echo "Done: $SITE_URL/"
