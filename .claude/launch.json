@@ -4,8 +4,23 @@
     {
       "name": "price-panel",
       "runtimeExecutable": "php",
-      "runtimeArgs": ["artisan", "serve", "--port=8000"],
+      "runtimeArgs": [
+        "artisan",
+        "serve",
+        "--port=8000"
+      ],
       "port": 8000
+    },
+    {
+      "name": "landing",
+      "runtimeExecutable": "php",
+      "runtimeArgs": [
+        "-S",
+        "127.0.0.1:8090",
+        "-t",
+        "landing"
+      ],
+      "port": 8090
     }
   ]
 }
