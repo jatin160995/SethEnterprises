@@ -155,8 +155,7 @@ fi
 echo "    Uploaded."
 
 step "Running the deploy on the server"
-# -k: the site's SSL certificate has expired; remove it once a valid certificate is installed.
-OUTPUT="$(curl -sk --max-time 600 "$SITE_URL/$RUNNER" || true)"
+OUTPUT="$(curl -s --max-time 600 "$SITE_URL/$RUNNER" || true)"
 printf '%s\n' "$OUTPUT" | sed 's/^/    /'
 
 if ! grep -q '^DEPLOY OK' <<<"$OUTPUT"; then
@@ -165,7 +164,7 @@ fi
 grep -q '^SEEDED' <<<"$OUTPUT" && touch "$STATE/.seeded"
 
 step "Checking the site"
-code="$(curl -sk -o /dev/null -w '%{http_code}' "$SITE_URL/login")"
+code="$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL/login")"
 [[ "$code" == 200 ]] || fail "$SITE_URL/login answered HTTP $code"
 printf '\n\033[1;32mDone: %s\033[0m\n' "$SITE_URL"
 [[ -f "$STATE/first-login.txt" ]] && echo "First logins: $STATE/first-login.txt"
