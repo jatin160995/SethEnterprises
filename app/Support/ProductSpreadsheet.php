@@ -28,9 +28,10 @@ class ProductSpreadsheet
     /** Column header => product attribute, in sheet order (parameters are inserted after "Model No"). */
     private const FULL_BEFORE = ['ID' => 'id', 'Category' => 'category', 'Brand' => 'brand', 'Model No' => 'model_no'];
 
+    /** Starts with the sale price, so it sits right next to the parameters. */
     private const FULL_AFTER = [
-        'Name' => 'name', 'Description' => 'description', 'HSN' => 'hsn_code', 'GST %' => 'gst_rate', 'Unit' => 'unit',
-        'Purchase Price' => 'purchase_price', 'Sale Price' => 'sale_price', 'MRP' => 'mrp',
+        'Sale Price' => 'sale_price', 'Purchase Price' => 'purchase_price',
+        'Name' => 'name', 'Description' => 'description', 'HSN' => 'hsn_code', 'GST %' => 'gst_rate', 'Unit' => 'unit', 'MRP' => 'mrp',
         'Stock' => 'stock_qty', 'Min Stock' => 'min_stock', 'Rack' => 'rack_location', 'Active' => 'is_active',
     ];
 
@@ -106,8 +107,8 @@ class ProductSpreadsheet
     /** Columns of the "All products" sheet: parameters joined into one "Parameters" column. */
     private static function summaryColumns(bool $full): array
     {
-        $labels = ['ID', 'Category', 'Brand', 'Model No', 'Name', 'Parameters', 'Description', 'HSN', 'GST %', 'Unit',
-            'Purchase Price', 'Sale Price', 'MRP', 'Stock', 'Min Stock', 'Rack', 'Active'];
+        $labels = ['ID', 'Category', 'Brand', 'Model No', 'Name', 'Parameters', 'Sale Price', 'Purchase Price',
+            'Description', 'HSN', 'GST %', 'Unit', 'MRP', 'Stock', 'Min Stock', 'Rack', 'Active'];
         if (! $full) {
             $labels = array_values(array_intersect($labels, [...self::SALE_ONLY, 'Parameters']));
         }

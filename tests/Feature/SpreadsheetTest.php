@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\Product;
 use App\Support\ProductSpreadsheet;
 use Database\Seeders\DatabaseSeeder;
@@ -76,6 +77,31 @@ class SpreadsheetTest extends TestCase
         $this->assertNotContains('Purchase Price', $sheets['All products'][0]);
         $this->assertNotContains('ID', $sheets['All products'][0]);
         $this->assertContains('Parameters', $sheets['All products'][0]);
+    }
+
+    public function test_sale_price_comes_right_after_the_parameters(): void
+    {
+        $fields = Category::where('name', 'Thermocouple')->first()->fields->pluck('label')->all();
+
+        foreach ([false, true] as $full) {
+            $sheets = $this->read(ProductSpreadsheet::export(Product::all(), full: $full));
+
+            $all = $sheets['All products'][0];
+            $this->assertSame('Sale Price', $all[array_search('Parameters', $all, true) + 1]);
+
+            $headers = $sheets['Thermocouple'][0];
+            $start = array_search($fields[0], $headers, true);
+            $this->assertSame([...$fields, 'Sale Price'], array_slice($headers, $start, count($fields) + 1));
+
+            // The values moved together with their headers.
+            $price = array_search('Sale Price', $headers, true);
+            $name = array_search('Name', $headers, true);
+            foreach (array_slice($sheets['Thermocouple'], 1) as $row) {
+                $this->assertEquals(Product::where('name', $row[$name])->first()->sale_price, $row[$price]);
+            }
+
+            $this->assertSame($full, in_array('Purchase Price', $headers, true));
+        }
     }
 
     public function test_price_edits_on_either_sheet_are_applied(): void
