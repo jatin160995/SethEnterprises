@@ -36,6 +36,8 @@ class PriceHistoriesRelationManager extends RelationManager
                 $money(TextColumn::make('new_purchase_price')->label('Purchase now')),
                 $money(TextColumn::make('old_sale_price')->label('Sale was')),
                 $money(TextColumn::make('new_sale_price')->label('Sale now')->weight('bold')),
+                $money(TextColumn::make('old_wholesale_price')->label('Wholesale was')),
+                $money(TextColumn::make('new_wholesale_price')->label('Wholesale now')),
                 TextColumn::make('user.name')->label('By')->placeholder('System'),
                 TextColumn::make('note')->placeholder('Edited')->wrap(),
             ]);

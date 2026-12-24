@@ -33,7 +33,7 @@ to seed only the logins.
 - **Purchase price** is hidden on the model and only added back for the owner; staff never receive it.
 - **Excel:** one sheet per category. "Full export" includes an `ID` column: edit prices in Excel and import
   the same file back. Rows without an ID become new products. Empty cells never overwrite values.
-- **Price history** is written on every purchase/sale price change (form, bulk update or import).
+- **Price history** is written on every purchase, sale or wholesale price change (form, bulk update or import).
 
 ## Hosting
 

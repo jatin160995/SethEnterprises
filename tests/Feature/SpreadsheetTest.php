@@ -79,7 +79,7 @@ class SpreadsheetTest extends TestCase
         $this->assertContains('Parameters', $sheets['All products'][0]);
     }
 
-    public function test_sale_price_comes_right_after_the_parameters(): void
+    public function test_sale_and_wholesale_prices_come_right_after_the_parameters(): void
     {
         $fields = Category::where('name', 'Thermocouple')->first()->fields->pluck('label')->all();
 
@@ -87,11 +87,11 @@ class SpreadsheetTest extends TestCase
             $sheets = $this->read(ProductSpreadsheet::export(Product::all(), full: $full));
 
             $all = $sheets['All products'][0];
-            $this->assertSame('Sale Price', $all[array_search('Parameters', $all, true) + 1]);
+            $this->assertSame(['Sale Price', 'Wholesale Price'], array_slice($all, array_search('Parameters', $all, true) + 1, 2));
 
             $headers = $sheets['Thermocouple'][0];
             $start = array_search($fields[0], $headers, true);
-            $this->assertSame([...$fields, 'Sale Price'], array_slice($headers, $start, count($fields) + 1));
+            $this->assertSame([...$fields, 'Sale Price', 'Wholesale Price'], array_slice($headers, $start, count($fields) + 2));
 
             // The values moved together with their headers.
             $price = array_search('Sale Price', $headers, true);
@@ -153,5 +153,41 @@ class SpreadsheetTest extends TestCase
         $this->assertSame(0, $result['created'] + $result['updated']);
         $this->assertNotEmpty($result['errors']);
         $this->assertSame($count, Product::count());
+    }
+
+    public function test_wholesale_price_is_exported_and_imported(): void
+    {
+        [$a, $b] = Product::orderBy('id')->take(2)->get();
+        $a->update(['wholesale_price' => 900]);
+
+        $sheets = $this->read(ProductSpreadsheet::export(Product::all(), full: true));
+        $this->set($sheets, 'All products', $b->id, 'Wholesale Price', '1,150');
+        $result = ProductSpreadsheet::import($this->write($sheets));
+
+        $this->assertSame([], $result['errors']);
+        $this->assertSame(1, $result['updated']);
+        $this->assertEquals(900, $a->fresh()->wholesale_price);
+        $this->assertEquals(1150, $b->fresh()->wholesale_price);
+        $this->assertEquals($b->sale_price, $b->fresh()->sale_price);
+    }
+
+    public function test_older_exports_without_a_wholesale_column_keep_wholesale_prices(): void
+    {
+        $product = Product::first();
+        $product->update(['wholesale_price' => 900]);
+
+        $sheets = $this->read(ProductSpreadsheet::export(Product::all(), full: true));
+        foreach ($sheets as $name => $rows) {
+            $col = array_search('Wholesale Price', $rows[0], true);
+            foreach ($rows as $i => $row) {
+                array_splice($sheets[$name][$i], $col, 1);
+            }
+        }
+        $this->set($sheets, 'All products', $product->id, 'Sale Price', 4321);
+        $result = ProductSpreadsheet::import($this->write($sheets));
+
+        $this->assertSame([], $result['errors']);
+        $this->assertEquals(4321, $product->fresh()->sale_price);
+        $this->assertEquals(900, $product->fresh()->wholesale_price);
     }
 }

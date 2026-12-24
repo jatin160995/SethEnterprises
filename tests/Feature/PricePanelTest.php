@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Products\Pages\EditProduct;
+use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Models\Product;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class PricePanelTest extends TestCase
@@ -73,5 +76,47 @@ class PricePanelTest extends TestCase
 
         $this->assertEquals(9999, $product->priceHistories()->first()->new_sale_price);
         $this->assertArrayNotHasKey('purchase_price', $product->toArray());
+    }
+
+    public function test_owner_can_set_a_wholesale_price_and_it_is_logged(): void
+    {
+        $product = Product::where('sale_price', 1950)->first();
+        $this->actingAs($this->owner());
+
+        Livewire::test(EditProduct::class, ['record' => $product->id])
+            ->assertFormSet(['wholesale_price' => null])
+            ->fillForm(['wholesale_price' => 1700])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $product->refresh();
+        $this->assertEquals([1450, 1950, 1700], [$product->purchase_price, $product->sale_price, $product->wholesale_price]);
+        $log = $product->priceHistories()->first();
+        $this->assertNull($log->old_wholesale_price);
+        $this->assertEquals(1700, $log->new_wholesale_price);
+        $this->assertEquals([1950, 1950], [$log->old_sale_price, $log->new_sale_price]);
+    }
+
+    public function test_bulk_update_changes_only_the_wholesale_price(): void
+    {
+        [$a, $b] = Product::orderBy('id')->take(2)->get();
+        $a->update(['wholesale_price' => 1000]);
+        $this->actingAs($this->owner());
+
+        Livewire::test(ListProducts::class)
+            ->callTableBulkAction('updatePrices', [$a, $b], ['mode' => 'wholesale_percent', 'value' => 8, 'round_to' => '1'])
+            ->assertHasNoTableBulkActionErrors();
+
+        $this->assertEquals(1080, $a->fresh()->wholesale_price);
+        $this->assertNull($b->fresh()->wholesale_price);
+        $this->assertEquals($a->sale_price, $a->fresh()->sale_price);
+        $this->assertEquals($a->purchase_price, $a->fresh()->purchase_price);
+    }
+
+    public function test_staff_see_wholesale_prices(): void
+    {
+        Product::first()->update(['wholesale_price' => 1234.5]);
+
+        $this->actingAs($this->staff())->get('/products')->assertOk()->assertSee('1,234.50');
     }
 }

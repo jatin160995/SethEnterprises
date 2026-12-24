@@ -12,9 +12,12 @@ class Product extends Model
 {
     protected $fillable = [
         'category_id', 'brand_id', 'model_no', 'name', 'auto_name', 'description',
-        'hsn_code', 'gst_rate', 'unit', 'purchase_price', 'sale_price', 'mrp',
+        'hsn_code', 'gst_rate', 'unit', 'purchase_price', 'sale_price', 'wholesale_price', 'mrp',
         'stock_qty', 'min_stock', 'rack_location', 'specs', 'is_active',
     ];
+
+    /** Prices whose changes are recorded in the price history. */
+    private const TRACKED_PRICES = ['purchase_price', 'sale_price', 'wholesale_price'];
 
     /** Never serialise cost data by accident. */
     protected $hidden = ['purchase_price', 'search_text'];
@@ -33,6 +36,7 @@ class Product extends Model
             'is_active' => 'boolean',
             'purchase_price' => 'decimal:2',
             'sale_price' => 'decimal:2',
+            'wholesale_price' => 'decimal:2',
             'mrp' => 'decimal:2',
             'gst_rate' => 'decimal:2',
             'stock_qty' => 'decimal:2',
@@ -70,11 +74,11 @@ class Product extends Model
             $product->search_text = $product->buildSearchText();
         });
 
-        static::created(fn (Product $product) => $product->logPriceChange(null, null));
+        static::created(fn (Product $product) => $product->logPriceChange());
 
         static::updated(function (Product $product) {
-            if ($product->wasChanged(['purchase_price', 'sale_price'])) {
-                $product->logPriceChange($product->getOriginal('purchase_price'), $product->getOriginal('sale_price'));
+            if ($product->wasChanged(self::TRACKED_PRICES)) {
+                $product->logPriceChange($product->getOriginal());
             }
         });
     }
@@ -150,18 +154,21 @@ class Product extends Model
         return round(((float) $this->sale_price - (float) $this->purchase_price) / (float) $this->purchase_price * 100, 1);
     }
 
-    protected function logPriceChange(mixed $oldPurchase, mixed $oldSale): void
+    /** @param  array<string, mixed>  $old  the product's attributes before the change */
+    protected function logPriceChange(array $old = []): void
     {
-        if ($this->purchase_price === null && $this->sale_price === null) {
+        $prices = [];
+        foreach (self::TRACKED_PRICES as $price) {
+            $prices["old_{$price}"] = $old[$price] ?? null;
+            $prices["new_{$price}"] = $this->{$price};
+        }
+        if (array_filter($prices, fn ($value) => $value !== null) === []) {
             return;
         }
 
         $this->priceHistories()->create([
             'user_id' => auth()->id(),
-            'old_purchase_price' => $oldPurchase,
-            'new_purchase_price' => $this->purchase_price,
-            'old_sale_price' => $oldSale,
-            'new_sale_price' => $this->sale_price,
+            ...$prices,
             'note' => $this->priceChangeNote ?? ($this->wasRecentlyCreated ? 'Created' : null),
         ]);
         $this->priceChangeNote = null;

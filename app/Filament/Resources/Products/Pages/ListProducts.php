@@ -24,8 +24,8 @@ class ListProducts extends ListRecords
     {
         return [
             Action::make('exportSale')
-                ->label('Sale price list')
-                ->tooltip('Excel of the products currently shown (search and filters apply). No purchase prices.')
+                ->label('Price list')
+                ->tooltip('Excel of the products currently shown (search and filters apply). Sale and wholesale prices, no purchase prices.')
                 ->icon(Heroicon::OutlinedArrowDownTray)
                 ->color('gray')
                 ->action(fn () => $this->download(full: false)),

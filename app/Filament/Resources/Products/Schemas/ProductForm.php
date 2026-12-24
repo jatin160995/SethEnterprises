@@ -69,6 +69,8 @@ class ProductForm
                         ->visible(fn () => Access::owner())
                         ->helperText('Only the owner can see this'),
                     TextInput::make('sale_price')->label('Sale price')->numeric()->minValue(0)->prefix('₹'),
+                    TextInput::make('wholesale_price')->label('Wholesale price')->numeric()->minValue(0)->prefix('₹')
+                        ->helperText('For business customers'),
                     TextInput::make('mrp')->label('MRP')->numeric()->minValue(0)->prefix('₹'),
                     Select::make('unit')->options(self::UNITS)->default('pcs')->required()->selectablePlaceholder(false)
                         ->helperText('Price is per this unit'),

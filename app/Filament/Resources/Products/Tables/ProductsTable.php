@@ -59,6 +59,9 @@ class ProductsTable
                 TextColumn::make('sale_price')->label('Sale price')
                     ->money('INR', locale: 'en_IN')->sortable()->alignEnd()->weight('bold')
                     ->description(fn (Product $record) => '/ '.$record->unit),
+                TextColumn::make('wholesale_price')->label('Wholesale')
+                    ->money('INR', locale: 'en_IN')->sortable()->alignEnd()->placeholder('—')
+                    ->toggleable(),
                 TextColumn::make('margin')
                     ->label('Margin')
                     ->state(fn (Product $record) => $record->margin_percent)
@@ -115,7 +118,7 @@ class ProductsTable
             ])
             ->toolbarActions([
                 BulkAction::make('exportSelected')
-                    ->label('Export selected (sale prices)')
+                    ->label('Export selected (price list)')
                     ->icon(Heroicon::OutlinedArrowDownTray)
                     ->action(fn (Collection $records) => response()
                         ->download(ProductSpreadsheet::export($records, full: false), 'price-list-'.now()->format('Y-m-d').'.xlsx')
@@ -164,6 +167,7 @@ class ProductsTable
                     ->options([
                         'sale_percent' => 'Change sale price by %',
                         'purchase_percent' => 'Change purchase price by %',
+                        'wholesale_percent' => 'Change wholesale price by %',
                         'both_percent' => 'Change purchase and sale price by %',
                         'sale_amount' => 'Change sale price by ₹ amount',
                         'margin' => 'Set sale price = purchase price + margin %',
@@ -180,7 +184,7 @@ class ProductsTable
                     ->numeric()
                     ->required(),
                 Select::make('round_to')
-                    ->label('Round sale price to nearest')
+                    ->label('Round sale / wholesale price to nearest')
                     ->options(['0' => 'No rounding', '1' => '₹1', '5' => '₹5', '10' => '₹10'])
                     ->default('1')
                     ->required(),
@@ -194,6 +198,7 @@ class ProductsTable
                 foreach ($records as $product) {
                     $purchase = $product->purchase_price === null ? null : (float) $product->purchase_price;
                     $sale = $product->sale_price === null ? null : (float) $product->sale_price;
+                    $wholesale = $product->wholesale_price === null ? null : (float) $product->wholesale_price;
 
                     switch ($data['mode']) {
                         case 'sale_percent':
@@ -201,6 +206,9 @@ class ProductsTable
                             break;
                         case 'purchase_percent':
                             $purchase = $purchase === null ? null : round($purchase * (1 + $value / 100), 2);
+                            break;
+                        case 'wholesale_percent':
+                            $wholesale = $wholesale === null ? null : $roundSale($wholesale * (1 + $value / 100));
                             break;
                         case 'both_percent':
                             $purchase = $purchase === null ? null : round($purchase * (1 + $value / 100), 2);
@@ -214,7 +222,7 @@ class ProductsTable
                             break;
                     }
 
-                    if (($sale !== null && $sale < 0) || ($purchase !== null && $purchase < 0)) {
+                    if (($sale !== null && $sale < 0) || ($purchase !== null && $purchase < 0) || ($wholesale !== null && $wholesale < 0)) {
                         $skipped++;
 
                         continue;
@@ -222,6 +230,7 @@ class ProductsTable
 
                     $product->purchase_price = $purchase;
                     $product->sale_price = $sale;
+                    $product->wholesale_price = $wholesale;
                     $product->priceChangeNote = 'Bulk: '.str_replace('_', ' ', $data['mode']).' '.$value;
                     $product->save();
                 }

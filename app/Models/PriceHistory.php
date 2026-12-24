@@ -11,7 +11,7 @@ class PriceHistory extends Model
 
     protected $fillable = [
         'product_id', 'user_id', 'old_purchase_price', 'new_purchase_price',
-        'old_sale_price', 'new_sale_price', 'note',
+        'old_sale_price', 'new_sale_price', 'old_wholesale_price', 'new_wholesale_price', 'note',
     ];
 
     public function product(): BelongsTo

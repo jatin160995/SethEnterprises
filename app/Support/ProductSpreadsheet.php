@@ -28,14 +28,14 @@ class ProductSpreadsheet
     /** Column header => product attribute, in sheet order (parameters are inserted after "Model No"). */
     private const FULL_BEFORE = ['ID' => 'id', 'Category' => 'category', 'Brand' => 'brand', 'Model No' => 'model_no'];
 
-    /** Starts with the sale price, so it sits right next to the parameters. */
+    /** Starts with the sale and wholesale prices, so they sit right next to the parameters. */
     private const FULL_AFTER = [
-        'Sale Price' => 'sale_price', 'Purchase Price' => 'purchase_price',
+        'Sale Price' => 'sale_price', 'Wholesale Price' => 'wholesale_price', 'Purchase Price' => 'purchase_price',
         'Name' => 'name', 'Description' => 'description', 'HSN' => 'hsn_code', 'GST %' => 'gst_rate', 'Unit' => 'unit', 'MRP' => 'mrp',
         'Stock' => 'stock_qty', 'Min Stock' => 'min_stock', 'Rack' => 'rack_location', 'Active' => 'is_active',
     ];
 
-    private const SALE_ONLY = ['Category', 'Brand', 'Model No', 'Name', 'Description', 'HSN', 'GST %', 'Unit', 'Sale Price', 'MRP'];
+    private const SALE_ONLY = ['Category', 'Brand', 'Model No', 'Name', 'Description', 'HSN', 'GST %', 'Unit', 'Sale Price', 'Wholesale Price', 'MRP'];
 
     public const ALL_SHEET = 'All products';
 
@@ -107,7 +107,7 @@ class ProductSpreadsheet
     /** Columns of the "All products" sheet: parameters joined into one "Parameters" column. */
     private static function summaryColumns(bool $full): array
     {
-        $labels = ['ID', 'Category', 'Brand', 'Model No', 'Name', 'Parameters', 'Sale Price', 'Purchase Price',
+        $labels = ['ID', 'Category', 'Brand', 'Model No', 'Name', 'Parameters', 'Sale Price', 'Wholesale Price', 'Purchase Price',
             'Description', 'HSN', 'GST %', 'Unit', 'MRP', 'Stock', 'Min Stock', 'Rack', 'Active'];
         if (! $full) {
             $labels = array_values(array_intersect($labels, [...self::SALE_ONLY, 'Parameters']));
@@ -162,7 +162,7 @@ class ProductSpreadsheet
             'category' => $product->category?->name,
             'brand' => $product->brand?->name,
             'is_active' => $product->is_active ? 'Yes' : 'No',
-            'purchase_price', 'sale_price', 'mrp', 'gst_rate', 'stock_qty', 'min_stock' => $product->{$attr} === null ? null : (float) $product->{$attr},
+            'purchase_price', 'sale_price', 'wholesale_price', 'mrp', 'gst_rate', 'stock_qty', 'min_stock' => $product->{$attr} === null ? null : (float) $product->{$attr},
             default => $product->{$attr},
         };
     }
@@ -318,13 +318,13 @@ class ProductSpreadsheet
 
         $map = [
             'model no' => 'model_no', 'description' => 'description', 'hsn' => 'hsn_code', 'gst %' => 'gst_rate',
-            'unit' => 'unit', 'purchase price' => 'purchase_price', 'sale price' => 'sale_price', 'mrp' => 'mrp',
+            'unit' => 'unit', 'purchase price' => 'purchase_price', 'sale price' => 'sale_price', 'wholesale price' => 'wholesale_price', 'mrp' => 'mrp',
             'stock' => 'stock_qty', 'min stock' => 'min_stock', 'rack' => 'rack_location',
         ];
         foreach ($map as $header => $attr) {
             if ($changed($header, $attr)) {
                 $value = $data[$header];
-                if (in_array($attr, ['purchase_price', 'sale_price', 'mrp', 'gst_rate', 'stock_qty', 'min_stock'], true)) {
+                if (in_array($attr, ['purchase_price', 'sale_price', 'wholesale_price', 'mrp', 'gst_rate', 'stock_qty', 'min_stock'], true)) {
                     $value = str_replace([',', '₹', ' '], '', (string) $value);
                     if (! is_numeric($value)) {
                         throw new \RuntimeException("\"{$data[$header]}\" in column {$header} is not a number");

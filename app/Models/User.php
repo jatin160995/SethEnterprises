@@ -18,7 +18,7 @@ class User extends Authenticatable implements FilamentUser
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    public const ROLES = ['owner' => 'Owner (all prices, can edit)', 'staff' => 'Staff (sale price only, view only)'];
+    public const ROLES = ['owner' => 'Owner (all prices, can edit)', 'staff' => 'Staff (sale and wholesale prices, view only)'];
 
     protected function casts(): array
     {
