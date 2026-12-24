@@ -14,6 +14,7 @@
 # Local state (git-ignored) lives in deploy/godaddy/.local/:
 #   env.production   the server's .env (created on the first run, then reused – edit it here and redeploy)
 #   first-login.txt  the owner/staff passwords used for the very first install
+#   backups/         database backups; one is taken automatically before every update (see backup.sh)
 
 set -euo pipefail
 
@@ -40,6 +41,12 @@ sftp_batch() { sftp -o BatchMode=yes -o ConnectTimeout=30 -b - "$SSH_TARGET"; }
 
 mkdir -p "$STATE"
 [[ -n "$LOCAL_TEST" ]] || ssh-add -l >/dev/null 2>&1 || fail "No SSH key unlocked. Run: ssh-add --apple-use-keychain /path/to/id_rsa"
+
+# Safety net: back up the live database before replacing the app (skip with SKIP_BACKUP=1).
+if [[ -z "$LOCAL_TEST" && -f "$STATE/.seeded" && "${SKIP_BACKUP:-}" != 1 ]]; then
+    step "Backing up the live database"
+    bash "$HERE/backup.sh" || fail "Backup failed, so nothing was deployed. To deploy anyway: SKIP_BACKUP=1 bash deploy/godaddy/deploy.sh"
+fi
 
 # ---------------------------------------------------------------------------------------------
 step "Copying the project (tracked and new files, nothing git-ignored)"

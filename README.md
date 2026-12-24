@@ -41,6 +41,12 @@ to seed only the logins.
   `bash deploy/godaddy/deploy.sh` builds the release on your Mac, uploads it over SFTP and runs a one-time
   deploy script on the server (migrations, caches); see the notes at the top of that file. The server's `.env`
   and first-login passwords are kept in `deploy/godaddy/.local/` (git-ignored).
+  - **Database backup:** `bash deploy/godaddy/backup.sh` saves a dated copy of the live database to
+    `deploy/godaddy/.local/backups/` (git-ignored; it contains purchase prices). The server makes a
+    consistent snapshot first, so it is safe while people are using the panel. `deploy.sh` takes one
+    automatically before every update.
+  - **Landing page** (domain root): edit `landing/index.html`, then `bash deploy/godaddy/landing.sh`.
+  - **SSL certificate** (Let's Encrypt, 90 days): `bash deploy/godaddy/ssl.sh`, then paste it into cPanel.
 - **Oracle Cloud Always Free VM (free):** step-by-step guide and one-command setup in
   [deploy/oracle/README.md](deploy/oracle/README.md).
 - **Shared hosting:** see below.
